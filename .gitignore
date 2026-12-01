@@ -36,3 +36,4 @@ backend/.env.*
 backend/main_old.py
 backend/main_before_async_fix.py
 backend/.gitignore.txt
+app/google-services.json
