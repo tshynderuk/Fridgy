@@ -15,7 +15,13 @@ def health():
     return {"status": "ok"}
 
 
-@router.post("/recipe", response_model=List[RecipeResponse])
+# exclude_none: поле servings не потрапляє у відповідь, якщо його немає,
+# тому запит без нових полів повертає той самий JSON, що й до ЛР6.
+@router.post(
+    "/recipe",
+    response_model=List[RecipeResponse],
+    response_model_exclude_none=True,
+)
 async def get_recipe(
     request: RecipeRequest,
     service: RecipeService = Depends(get_recipe_service),

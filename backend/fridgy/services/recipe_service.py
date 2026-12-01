@@ -6,6 +6,7 @@
 import asyncio
 from dataclasses import replace
 
+from fridgy.domain.diet import find_violations
 from fridgy.domain.errors import InvalidProviderResponseError, ProviderTimeoutError
 from fridgy.domain.interfaces import RecipeProvider
 from fridgy.domain.models import Recipe, RecipeQuery
@@ -21,7 +22,11 @@ class RecipeService:
         self._timeout_s = timeout_s
 
     async def suggest(self, query: RecipeQuery) -> list[Recipe]:
-        """Повертає рівно три перевірені рецепти або кидає помилку домену."""
+        """Повертає рівно три перевірені рецепти або кидає помилку домену.
+
+        Порожній список — це не помилка, а відповідь «немає придатного
+        результату» (наприклад, нехарчові продукти).
+        """
         try:
             recipes = await asyncio.wait_for(
                 self._provider.generate(query),
@@ -36,6 +41,9 @@ class RecipeService:
 
     @staticmethod
     def _validate(recipes: list[Recipe], query: RecipeQuery) -> list[Recipe]:
+        if not recipes:
+            return []
+
         if len(recipes) != RECIPES_COUNT:
             raise InvalidProviderResponseError("AI має повернути рівно три рецепти.")
 
@@ -66,6 +74,17 @@ class RecipeService:
             if not 1 <= recipe.cooking_time_minutes <= query.max_time_minutes:
                 raise InvalidProviderResponseError(
                     "AI повернув час, що перевищує обмеження користувача."
+                )
+
+            if query.servings is not None and recipe.servings != query.servings:
+                raise InvalidProviderResponseError(
+                    "AI повернув іншу кількість порцій, ніж просив користувач."
+                )
+
+            violations = find_violations(query.diet, [name, *ingredients])
+            if violations:
+                raise InvalidProviderResponseError(
+                    f"Рецепт порушує дієту {query.diet}: {', '.join(violations)}."
                 )
 
             cleaned.append(

@@ -34,17 +34,48 @@ class _GeneratedRecipe(BaseModel):
     cooking_time_minutes: int = Field(description="Загальний час приготування у хвилинах.")
     ingredients: List[str] = Field(description="Список інгредієнтів із приблизною кількістю.")
     instructions: List[str] = Field(description="Від 3 до 10 послідовних кроків приготування.")
+    servings: int | None = Field(
+        default=None, description="На скільки порцій розрахований рецепт."
+    )
 
 
 class _GeneratedRecipes(BaseModel):
     recipes: List[_GeneratedRecipe] = Field(
-        description="Список рівно з трьох різних рецептів."
+        description=(
+            "Список рівно з трьох різних рецептів. "
+            "Порожній список, якщо придатних рецептів немає."
+        )
+    )
+
+
+_DIET_RULES = {
+    "vegetarian": "Дієта: вегетаріанська. Жодного м'яса, птиці, риби та морепродуктів.",
+    "vegan": (
+        "Дієта: веганська. Жодних продуктів тваринного походження: "
+        "м'яса, риби, яєць, молока та молочних продуктів, меду."
+    ),
+    "lactose_free": (
+        "Дієта: без лактози. Жодного молока, вершків, сиру, масла "
+        "та інших молочних продуктів (рослинні аналоги дозволені)."
+    ),
+}
+
+
+def _servings_line(query: RecipeQuery) -> str:
+    if query.servings is None:
+        return "Кількість порцій: 1–2."
+    return (
+        f"Кількість порцій: {query.servings}. Кількість кожного інгредієнта "
+        f"розрахуй саме на {query.servings} порцій і вкажи це число "
+        "в полі servings кожного рецепта."
     )
 
 
 def build_prompt(query: RecipeQuery) -> str:
     ingredient_list = "\n".join(f"- {item}" for item in query.ingredients)
     max_time_minutes = query.max_time_minutes
+    servings_line = _servings_line(query)
+    diet_line = _DIET_RULES.get(query.diet, "")
 
     return f"""
 Ти — кулінарний AI-помічник мобільного застосунку Fridgy.
@@ -57,9 +88,16 @@ def build_prompt(query: RecipeQuery) -> str:
 Максимальний час приготування для КОЖНОЇ страви:
 {max_time_minutes} хвилин.
 
-Кількість порцій: 1–2.
+{servings_line}
+{diet_line}
 
 Обов'язкові правила:
+
+0. Їжею вважай лише справжні харчові продукти. Нехарчові предмети (мило,
+   пластилін, цвяхи тощо) НІКОЛИ не використовуй як їжу й ігноруй їх.
+   Якщо серед продуктів немає жодного їстівного, або за цих умов (час,
+   дієта) неможливо створити безпечні рецепти, поверни ПОРОЖНІЙ список
+   recipes. Не вигадуй небезпечних «рецептів».
 
 1. Створи рівно три різні страви.
 2. Рецепти повинні відрізнятися за назвою та способом приготування.
@@ -116,6 +154,7 @@ def _parse_response(response) -> list[Recipe]:
             ingredients=list(item.ingredients),
             instructions=list(item.instructions),
             source=SOURCE,
+            servings=item.servings,
         )
         for item in result.recipes
     ]

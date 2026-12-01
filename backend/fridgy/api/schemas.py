@@ -3,7 +3,7 @@
 RecipeRequest / RecipeResponse описують JSON-контракт з Android-застосунком.
 Перетворення на доменні моделі та назад виконується тут, а не в роутері.
 """
-from typing import List
+from typing import List, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -13,6 +13,8 @@ from fridgy.domain.models import Recipe, RecipeQuery
 class RecipeRequest(BaseModel):
     ingredients: List[str] = Field(min_length=1, max_length=30)
     max_time_minutes: int = Field(ge=5, le=180)
+    servings: int | None = Field(default=None, ge=1, le=10)
+    diet: Literal["none", "vegetarian", "vegan", "lactose_free"] = "none"
 
     @field_validator("ingredients")
     @classmethod
@@ -43,6 +45,8 @@ class RecipeRequest(BaseModel):
         return RecipeQuery(
             ingredients=list(self.ingredients),
             max_time_minutes=self.max_time_minutes,
+            servings=self.servings,
+            diet=self.diet,
         )
 
 
@@ -52,6 +56,7 @@ class RecipeResponse(BaseModel):
     ingredients: List[str]
     instructions: List[str]
     source: str
+    servings: int | None = None
 
     @classmethod
     def from_domain(cls, recipe: Recipe) -> "RecipeResponse":
@@ -61,4 +66,5 @@ class RecipeResponse(BaseModel):
             ingredients=list(recipe.ingredients),
             instructions=list(recipe.instructions),
             source=recipe.source,
+            servings=recipe.servings,
         )

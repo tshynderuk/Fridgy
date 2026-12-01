@@ -14,7 +14,7 @@ class Settings:
     provider: str = "gemini"  # "gemini" або "mock"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.8-flash"
-    ai_timeout_s: float = 180.0
+    ai_timeout_s: float = 45.0
 
 
 def load_settings() -> Settings:
@@ -24,5 +24,5 @@ def load_settings() -> Settings:
         provider=os.getenv("AI_PROVIDER", "gemini").strip().lower(),
         gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
         gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip(),
-        ai_timeout_s=float(os.getenv("AI_TIMEOUT_S", "180")),
+        ai_timeout_s=float(os.getenv("AI_TIMEOUT_S", "45")),
     )

@@ -9,8 +9,15 @@ from fridgy.domain.models import Recipe, RecipeQuery
 
 SOURCE = "mock"
 
+# Тестові нехарчові продукти: якщо їстівного немає взагалі, провайдер повертає [].
+NON_FOOD = {"пластилін", "цвях", "мило"}
+
 
 def _default_recipes(query: RecipeQuery) -> list[Recipe]:
+    edible = [i for i in query.ingredients if i.casefold() not in NON_FOOD]
+    if not edible:
+        return []
+
     main = query.ingredients[0] if query.ingredients else "продукти"
     base_times = [15, 20, 25]
 
@@ -26,6 +33,7 @@ def _default_recipes(query: RecipeQuery) -> list[Recipe]:
                 "Подайте страву.",
             ],
             source=SOURCE,
+            servings=query.servings,
         )
         for index, minutes in enumerate(base_times, start=1)
     ]
