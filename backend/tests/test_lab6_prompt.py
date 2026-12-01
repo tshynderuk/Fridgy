@@ -34,3 +34,14 @@ def test_prompt_asks_for_empty_list_for_non_food():
 
     assert "ПОРОЖНІЙ список" in text
     assert "Нехарчові предмети" in text
+
+
+def test_prompt_tells_ai_to_ignore_products_that_conflict_with_the_diet():
+    text = prompt(ingredients=["сир", "рис"], diet="lactose_free")
+
+    assert "суперечать цій дієті" in text
+    assert "НЕ використовуй їх" in text
+
+
+def test_prompt_without_diet_has_no_conflict_note():
+    assert "суперечать цій дієті" not in prompt()

@@ -61,6 +61,15 @@ _DIET_RULES = {
 }
 
 
+# Якщо користувач сам указав продукт, що суперечить дієті (наприклад, сир
+# за дієти «без лактози»), AI має його проігнорувати, а не порушувати дієту.
+_DIET_CONFLICT_NOTE = (
+    "Якщо серед продуктів користувача є такі, що суперечать цій дієті, "
+    "НЕ використовуй їх у жодному рецепті (мовчки ігноруй). "
+    "Створюй рецепти лише з тих продуктів, що дієті відповідають."
+)
+
+
 def _servings_line(query: RecipeQuery) -> str:
     if query.servings is None:
         return "Кількість порцій: 1–2."
@@ -76,6 +85,8 @@ def build_prompt(query: RecipeQuery) -> str:
     max_time_minutes = query.max_time_minutes
     servings_line = _servings_line(query)
     diet_line = _DIET_RULES.get(query.diet, "")
+    if diet_line:
+        diet_line = f"{diet_line}\n{_DIET_CONFLICT_NOTE}"
 
     return f"""
 Ти — кулінарний AI-помічник мобільного застосунку Fridgy.
