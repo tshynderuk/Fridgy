@@ -3,6 +3,7 @@ package com.example.fridgy.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.fridgy.data.Diet
 import com.example.fridgy.data.HistoryRepository
 import com.example.fridgy.data.RecipeRepository
 import com.example.fridgy.data.RecipeResponse
@@ -13,12 +14,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 import java.io.IOException
+import java.net.SocketTimeoutException
 
 sealed interface RecipeUiState {
 
     data object Idle : RecipeUiState
 
     data object Loading : RecipeUiState
+
+    // Запит зрозумілий, але придатних рецептів немає (це не помилка)
+    data object NoResult : RecipeUiState
 
     data class Success(
         val recipes: List<RecipeResponse>
@@ -45,7 +50,9 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
 
     fun findRecipe(
         ingredientsText: String,
-        maxTimeText: String
+        maxTimeText: String,
+        servingsText: String = "",
+        diet: Diet = Diet.NONE
     ) {
         if (_uiState.value is RecipeUiState.Loading) {
             return
@@ -85,6 +92,19 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
             return
         }
 
+        // Перевірка порцій (поле необов'язкове)
+
+        val servings: Int? = servingsText.trim().takeIf { it.isNotEmpty() }?.let {
+            it.toIntOrNull()
+        }
+
+        if (servingsText.isNotBlank() && (servings == null || servings !in 1..10)) {
+            _uiState.value = RecipeUiState.Error(
+                "Кількість порцій має бути від 1 до 10."
+            )
+            return
+        }
+
         viewModelScope.launch {
 
             _uiState.value = RecipeUiState.Loading
@@ -95,8 +115,17 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
 
                 val recipes = repository.getRecipe(
                     ingredients = ingredients,
-                    maxTimeMinutes = maxTime
+                    maxTimeMinutes = maxTime,
+                    servings = servings,
+                    diet = diet
                 )
+
+                // Порожній список: придатних рецептів немає.
+                // Це окремий стан, у історію нічого не зберігається.
+                if (recipes.isEmpty()) {
+                    _uiState.value = RecipeUiState.NoResult
+                    return@launch
+                }
 
                 if (recipes.size != 3) {
                     throw IllegalStateException(
@@ -110,7 +139,9 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
                     historyRepository.saveSuccessful(
                         ingredients = ingredients,
                         maxTimeMinutes = maxTime,
-                        recipes = recipes
+                        recipes = recipes,
+                        servings = servings,
+                        diet = diet
                     )
                 } catch (e: Exception) {
                     // Історія недоступна, але основний сценарій продовжується
@@ -126,7 +157,7 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
 
                 val message = when (e.code()) {
 
-                    422 -> "Не знайдено рецептів для цих продуктів і часу."
+                    422 -> "Некоректні дані запиту. Перевірте поля й спробуйте ще раз."
 
                     429 -> "Вичерпано денний ліміт AI-запитів. Спробуйте пізніше."
 
@@ -138,6 +169,14 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
                 }
 
                 _uiState.value = RecipeUiState.Error(message)
+
+            } catch (e: SocketTimeoutException) {
+
+                // Сервер не відповів за відведений час (повільний AI)
+
+                _uiState.value = RecipeUiState.Error(
+                    "Сервер відповідає надто довго. Спробуйте ще раз."
+                )
 
             } catch (e: IOException) {
 

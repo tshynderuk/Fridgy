@@ -22,11 +22,21 @@ class HistoryRepository(
     suspend fun saveSuccessful(
         ingredients: List<String>,
         maxTimeMinutes: Int,
-        recipes: List<RecipeResponse>
+        recipes: List<RecipeResponse>,
+        servings: Int? = null,
+        diet: Diet = Diet.NONE
     ) {
+        // Порції та дієта додаються до короткого тексту, схема бази не змінюється
+        val extras = listOfNotNull(
+            servings?.let { "$it порц." },
+            diet.takeIf { it != Diet.NONE }?.label?.lowercase()
+        )
+        val summary = ingredients.joinToString(", ").take(150) +
+            if (extras.isEmpty()) "" else " (" + extras.joinToString(", ") + ")"
+
         val entry = HistoryEntity(
             createdAt = System.currentTimeMillis(),
-            inputSummary = ingredients.joinToString(", ").take(150),
+            inputSummary = summary,
             maxTimeMinutes = maxTimeMinutes,
             resultSummary = recipes.joinToString(" • ") { it.recipe_name },
             recipesJson = gson.toJson(recipes),

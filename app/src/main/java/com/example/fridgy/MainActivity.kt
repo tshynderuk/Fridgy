@@ -6,7 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +26,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -45,6 +49,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.fridgy.data.Diet
 import com.example.fridgy.data.RecipeResponse
 import com.example.fridgy.ui.RecipeUiState
 import com.example.fridgy.ui.RecipeViewModel
@@ -83,6 +88,17 @@ fun FridgyStartScreen(
         mutableStateOf("30")
     }
 
+    // Порції: порожньо = не вказано (поведінка як раніше)
+    var servingsText by rememberSaveable {
+        mutableStateOf("")
+    }
+
+    // Дієта зберігається як назва enum, щоб пережити поворот екрана
+    var dietName by rememberSaveable {
+        mutableStateOf(Diet.NONE.name)
+    }
+    val diet = Diet.valueOf(dietName)
+
     val uiState by viewModel.uiState.collectAsState()
 
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -94,7 +110,9 @@ fun FridgyStartScreen(
             ingredientsText = ingredientsText
                 .replace("\n", ",")
                 .replace(";", ","),
-            maxTimeText = maxTimeText
+            maxTimeText = maxTimeText,
+            servingsText = servingsText,
+            diet = diet
         )
     }
 
@@ -268,6 +286,73 @@ fun FridgyStartScreen(
                         ),
                         shape = RoundedCornerShape(14.dp)
                     )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    // SERVINGS
+
+                    Text(
+                        text = "🍽 На скільки порцій?",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = DarkGreen
+                    )
+
+                    OutlinedTextField(
+                        value = servingsText,
+                        onValueChange = {
+                            servingsText = it.filter { char ->
+                                char.isDigit()
+                            }.take(2)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = {
+                            Text("Порцій (необов'язково, 1–10)")
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                keyboardController?.hide()
+                            }
+                        ),
+                        shape = RoundedCornerShape(14.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    // DIET
+
+                    Text(
+                        text = "🥦 Дієтичне обмеження",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = DarkGreen
+                    )
+
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Diet.entries.forEach { option ->
+                            FilterChip(
+                                selected = diet == option,
+                                onClick = {
+                                    dietName = option.name
+                                },
+                                label = {
+                                    Text(option.label)
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = LightGreen,
+                                    selectedLabelColor = DarkGreen
+                                )
+                            )
+                        }
+                    }
                 }
             }
 
@@ -345,6 +430,41 @@ fun FridgyStartScreen(
                                 text = "Зачекай трохи, ми шукаємо три смачні ідеї.",
                                 color = SecondaryText,
                                 fontSize = 13.sp
+                            )
+                        }
+                    }
+                }
+
+                RecipeUiState.NoResult -> {
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = LightGreen
+                        )
+                    ) {
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+
+                            Text(
+                                text = "🤷 Немає придатних рецептів",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = DarkGreen
+                            )
+
+                            Text(
+                                text = "З цих продуктів і за таких умов не вдалося скласти безпечні рецепти. " +
+                                    "Змініть продукти, час або дієтичне обмеження й спробуйте знову.",
+                                color = SecondaryText,
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp
                             )
                         }
                     }
