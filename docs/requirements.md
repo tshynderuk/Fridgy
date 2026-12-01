@@ -419,3 +419,12 @@ Planned improvements:
 - More dietary restrictions and an independent allergen check.
 - More advanced recipe presentation.
 - Undo for deletion and filtering history by date.
+
+<!-- lab7 -->
+## Лаб. 7: критерії приймання фінальної версії
+
+Основний сценарій і п'ять критеріїв C1–C5 описано в `final-scenario.md`
+(успіх із реальним AI, «немає результату», збій і відновлення без перезапуску,
+історія після перезапуску, відсутність технічного тексту). Результати перевірки:
+`functional-tests.md`. Вимоги до AI-функції ЛР6 (пп. 16–21) перевірено повторно
+на 15 прикладах (`evaluation-lab7.md`).

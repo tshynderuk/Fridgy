@@ -202,3 +202,24 @@ Potential improvements:
 - A "no result" response is not saved to the history.
 - Gemini overload (503) and quota (429) are not controlled by the code.
   The user gets a message and the "Try again" button; no automatic retry.
+
+<!-- lab7 -->
+## 14. Limitations of the Final Version (Lab 7)
+
+- Free-tier Gemini can answer 429 (quota) or 503 (overload). During the evaluation one
+  of 16 runs of the correctness set ended with 429 (example A-08). The user sees a clear
+  message and the "Try again" button; there is no automatic retry or fallback model.
+- Gemini is non-deterministic. The evaluation used 15 examples with 2 runs each
+  (30 runs); successful runs do not prove that a failure cannot happen.
+- Cooking time is the time stated by the model. It was not checked against real cooking
+  (for example, 3-5 minute recipes in the boundary example A-07 look doubtful).
+- The diet check is a list of known words and is the same rule as in the evaluation
+  script, so the evaluation is not an independent diet check. Not medical advice.
+- The functional checks were done on one emulator (Pixel 7, Android 15, API 35). A real phone,
+  other Android versions and the `ACCESS_LOCAL_NETWORK` permission on newer Android were not checked.
+- The variant of the "service failure" check with a removed Gemini key (HTTP 503 from the backend)
+  was not run on the device; the 503 message is covered only by a JVM unit test.
+- The backend runs locally over HTTP. There is no deployment, HTTPS, authentication or rate limiting.
+- The APK is a debug build signed with a temporary key; there is no release signing.
+- Android UI tests (Compose/Espresso) are not written; only JVM tests of the pure logic (19 tests).
+- History records are stored only on the device; no backup or synchronisation.

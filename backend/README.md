@@ -1,82 +1,49 @@
-# Fridgy backend — AI recipe generation
+![img.png](img.png)# Fridgy backend
 
-This backend keeps the existing Android contract:
+FastAPI-сервер, який приймає список продуктів і повертає три рецепти, згенеровані Google Gemini.
 
-- `GET /health` -> `{"status":"ok"}`
-- `POST /recipe` accepts `ingredients` and `max_time_minutes`
-- successful response fields remain `recipe_name`, `cooking_time_minutes`,
-  `ingredients`, `instructions`, `source`
+## Ендпоінти
 
-The five hardcoded recipes have been replaced with Gemini generation.
-The Gemini key is read only by the Python backend from `.env`; it must never
-be placed in the Android app or committed to Git.
+- `GET /health` → `{"status":"ok"}`
+- `POST /recipe` — тіло: `ingredients` (1–30 рядків), `max_time_minutes` (5–180), необов'язково `servings` (1–10) і `diet` (`none`, `vegetarian`, `vegan`, `lactose_free`).
+  - 200 і три рецепти; 200 і `[]`, якщо придатних рецептів немає;
+  - 422 — некоректні вхідні дані; 429 — квота Gemini; 502 — AI повернув непридатну відповідь; 503 — AI тимчасово недоступний; 504 — перевищено час очікування.
 
-## 1. Back up the current backend
+Контракт докладно: `../docs/api-contract.md`.
 
-Before replacing `main.py`, make a copy named `main_old.py`.
+## Структура
 
-## 2. Put the files in the backend folder
+`main.py` — точка входу. Уся логіка в пакеті `fridgy/`: `api/` (роутер, схеми, обробники помилок), `services/` (бізнес-правила й таймаут), `domain/` (моделі, перевірка дієти), `infrastructure/providers/` (`GeminiProvider`, `MockProvider`), `core/` (конфігурація).
 
-Copy these files next to `main.py`:
-
-- `main.py`
-- `requirements.txt`
-- `.env.example`
-
-The expected folder is `D:\AndroidStudioProjects\backend`.
-
-## 3. Create the private environment file
-
-In PowerShell, from the backend folder:
+## Налаштування
 
 ```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
 notepad .env
 ```
 
-Replace `PASTE_YOUR_GEMINI_API_KEY_HERE` with your own key.
-Do not send the key in chat and do not put it in Kotlin code.
+У `.env`: `GEMINI_API_KEY` (свій ключ з Google AI Studio), `GEMINI_MODEL`, `AI_TIMEOUT_S=45`, `AI_PROVIDER=gemini` або `mock`. Ключ не передавай у чаті й не коміть.
 
-Create a Gemini API key in Google AI Studio:
-https://aistudio.google.com/app/apikey
-
-## 4. Install dependencies
+## Запуск
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-## 5. Start the backend
+Swagger: `http://127.0.0.1:8000/docs`. Для емулятора Android сервер видно як `http://10.0.2.2:8000/`.
+
+## Тести й оцінка
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe scripts\evaluate_lab7.py --runs 2 --model <модель>
 ```
 
-Keep this terminal open while testing locally.
+Тестам мережа й ключ не потрібні. Скрипт оцінки викликає працюючий сервер із `AI_PROVIDER=gemini`.
 
-## 6. Test in Swagger
+## Обмеження
 
-Open:
-
-http://127.0.0.1:8000/docs
-
-Try `POST /recipe` with:
-
-```json
-{
-  "ingredients": ["куряче філе", "рис", "печериці", "вершки"],
-  "max_time_minutes": 40
-}
-```
-
-A successful answer should have `source: "gemini"`.
-
-## Notes
-
-- `GEMINI_API_KEY` is required for AI generation.
-- If the key is missing, the API returns HTTP 503 with a clear message.
-- AI timeout is controlled by `AI_TIMEOUT_S`.
-- The response format stays compatible with the current Android DTO.
-- The current Android emulator base URL remains `http://10.0.2.2:8000/`.
-- For production deployment, use HTTPS, keep the key in the hosting provider's
-  secret/environment settings, and add rate limiting and abuse protection.
+Для постійного розгортання потрібні HTTPS, ключ у секретах хостингу, обмеження частоти запитів і захист від зловживань.

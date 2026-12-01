@@ -1,0 +1,28 @@
+flowchart LR
+    subgraph AND["Android (Kotlin, Compose)"]
+        UI["MainActivity<br/>форма, стани, історія"]
+        VM["RecipeViewModel<br/>Idle / Loading / NoResult / Success / Error"]
+        CHK["checkRecipeInput<br/>перевірка введення"]
+        ERR["userMessageFor<br/>зрозумілі повідомлення"]
+        NET["RecipeRepository + Retrofit<br/>BASE_URL з local.properties<br/>connect 10 с, read 60 с"]
+        ROOM[("Room: fridgy.db<br/>історія, схема v1")]
+        UI --> VM
+        VM --> CHK
+        VM --> NET
+        VM --> ERR
+        VM -->|"лише Success"| ROOM
+    end
+    subgraph BE["Backend (FastAPI), локально :8000"]
+        API["api: routes, schemas<br/>422, X-Request-ID"]
+        SVC["RecipeService<br/>таймаут 45 с, перевірка результату,<br/>servings лише на запит"]
+        PROV["RecipeProvider<br/>GeminiProvider / MockProvider"]
+        DIET["domain/diet.py<br/>перевірка дієти"]
+        API --> SVC
+        SVC --> PROV
+        SVC --> DIET
+    end
+    ENV[".env: GEMINI_API_KEY, GEMINI_MODEL,<br/>AI_PROVIDER, AI_TIMEOUT_S"]
+    G["Google Gemini<br/>(JSON-схема)"]
+    NET -->|"HTTP POST /recipe<br/>10.0.2.2:8000 (емулятор)"| API
+    PROV --> G
+    ENV -.-> PROV

@@ -466,3 +466,36 @@ Decision:
 
 Reason:
 Зворотна сумісність і регресійні тести ЛР5 без змін.
+
+<!-- lab7 -->
+## 35. Backend Address From local.properties (Lab 7)
+
+Decision:
+Адреса backend задається в `local.properties` (`fridgy.baseUrl`), за замовчуванням `http://10.0.2.2:8000/`, і потрапляє в код через `BuildConfig.BASE_URL`.
+
+Reason:
+Адреса більше не зашита в код; для телефона (`adb reverse`) або іншого середовища достатньо змінити один рядок і зібрати застосунок знову. `local.properties` не потрапляє в Git, у репозиторії лежить `local.properties.example`.
+
+## 36. Cleartext HTTP Only for Local Addresses (Lab 7)
+
+Decision:
+Замість `usesCleartextTraffic="true"` для всього застосунку додано `network_security_config.xml`: HTTP дозволено лише для `10.0.2.2`, `localhost`, `127.0.0.1`, решта адрес потребує HTTPS.
+
+Reason:
+Локальний backend працює по HTTP, але глобальний дозвіл небезпечний для будь-якої іншої адреси.
+
+## 37. User-Friendly Errors; Technical Details Only in the Log (Lab 7)
+
+Decision:
+`userMessageFor(Throwable)` повертає фіксований український текст за типом помилки (HTTP 422/429/503/504, таймаут, відсутність мережі, невалідна відповідь). Оригінал помилки пишеться лише в `Log.w` з тегом `FridgyRecipes`. Для помилок введення кнопки повтору немає.
+
+Reason:
+Користувач не повинен бачити стек викликів, текст SDK чи Gson; повторювати некоректний запит безглуздо.
+
+## 38. Return servings Only When Requested (Lab 7, refines decision 34)
+
+Decision:
+`RecipeService` скидає `servings` у `None`, якщо користувач порцій не просив.
+
+Reason:
+Регресійна оцінка на живому Gemini показала, що модель сама заповнює `servings` навіть без запиту (R-01…R-05: 0 із 10). `response_model_exclude_none` з рішення №34 працював лише на `MockProvider`, бо там поле було `None`. Тепер правило виконується в сервісі для будь-якого провайдера, тест `test_lab7_service.py`.

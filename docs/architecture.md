@@ -371,3 +371,46 @@ JSON → Android: Success | NoResult | Error (+ «Спробувати ще ра
 по різних файлах, тому кожну частину можна перевірити окремо (автотести на
 `MockProvider`, без мережі). Таймаути: backend 45 с < Android 60 с.
 Схема Room не змінювалась.
+
+<!-- lab7 -->
+## 14. Фінальна архітектура та шлях даних (ЛР7)
+
+![Фінальна архітектура Fridgy](img/architecture-lab7.png)
+
+Джерело схеми: `architecture-lab7.mmd`. Повний покроковий шлях даних із файлами,
+функціями, таймаутами та правилами перевірки: `integration-trace.md`.
+
+```mermaid
+flowchart LR
+    subgraph AND["Android (Kotlin, Compose)"]
+        UI["MainActivity: форма, стани, історія"] --> VM["RecipeViewModel"]
+        VM --> CHK["checkRecipeInput"]
+        VM --> NET["RecipeRepository + Retrofit<br/>BASE_URL з local.properties"]
+        VM --> ERR["userMessageFor"]
+        VM -->|"лише Success"| ROOM[("Room, схема v1")]
+    end
+    subgraph BE["Backend (FastAPI)"]
+        API["api: routes, schemas"] --> SVC["RecipeService, таймаут 45 с"]
+        SVC --> PROV["GeminiProvider / MockProvider"]
+        SVC --> DIET["domain/diet.py"]
+    end
+    NET -->|"POST /recipe"| API
+    PROV --> G["Google Gemini"]
+    ENV[".env"] -.-> PROV
+```
+
+**Де виконується AI і чому.** AI (Google Gemini) викликається на власному backend
+(`GeminiProvider`), а не на пристрої й не напряму з Android. Причини: ключ API лишається
+лише в `backend/.env` і не потрапляє в APK чи Git; логіка перевірки результату (три рецепти,
+час, порції, дієта) та `MockProvider` для тестів живуть в одному місці; модель можна змінити
+без нової збірки застосунку. Firebase AI Logic і App Check не використовуються.
+
+**Що змінилось в ЛР7 порівняно з ЛР6.**
+- Адреса backend береться з `local.properties` (`fridgy.baseUrl`) через `BuildConfig`;
+  HTTP без шифрування дозволено лише для `10.0.2.2`, `localhost`, `127.0.0.1`
+  (`network_security_config.xml`).
+- Помилки перетворюються на зрозумілі повідомлення (`ui/ErrorMessages.kt`); для помилок введення
+  кнопки «Спробувати ще раз» немає (`RecipeUiState.Error.retryable`).
+- Перевірка введення винесена в `ui/RecipeInput.kt` і покрита JVM-тестами.
+- `RecipeService` повертає `servings` лише тоді, коли користувач його просив (виправлення BUG-06).
+- Схема Room та API-контракт не змінювались.

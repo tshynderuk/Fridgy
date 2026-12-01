@@ -1,5 +1,29 @@
 # Fridgy — Changelog
 
+<!-- lab7 -->
+## Lab 7 — Final integration, testing and demo (2026-12-01)
+
+### Added
+- `local.properties.example`, `network_security_config.xml`, new `README.md` and `backend/README.md`.
+- `ui/RecipeInput.kt` (input checks), `ui/ErrorMessages.kt` (user-friendly errors),
+  `data/InputSummary.kt`; 19 JVM tests (`RecipeInputTest`, `ErrorMessagesTest`, `InputSummaryTest`).
+- `backend/scripts/evaluate_lab7.py` (15 examples: 6 typical, 2 boundary, 2 incorrect,
+  5 regression, 2 runs each), `backend/tests/test_lab7_service.py`.
+- Docs: `final-scenario.md`, `integration-trace.md`, `functional-tests.md`,
+  `issue-tracker.md`, `evaluation-lab7.md`, `architecture-lab7.mmd`.
+
+### Changed
+- Backend address is read from `local.properties` (`BuildConfig.BASE_URL`).
+- HTTP allowed only for `10.0.2.2`, `localhost`, `127.0.0.1`.
+- No technical error text for the user; no "Try again" button for input errors.
+- `RecipeService` returns `servings` only when the user requested it.
+
+### Fixed
+- BUG-01…BUG-06 (see `issue-tracker.md`).
+
+### Not changed
+- API contract (GET /health, POST /recipe), Room schema (v1), AI model choice logic.
+
 ## Lab 6 — AI development, variant A (2026-12-01)
 
 ### Added
