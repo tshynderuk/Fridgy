@@ -286,3 +286,48 @@ AI_PROVIDER=gemini
 **Контрольне розширення:** кожна відповідь має заголовок `X-Request-ID`, а номер запиту записується в кожен рядок журналу сервера.
 
 Опис архітектури «до і після» — у `docs/architecture.md`, рішення — у `docs/decisions.md`, обмеження — у `docs/known-limitations.md`.
+
+## Лабораторна робота 6: розвиток AI-функції (рецепти)
+
+Розширено наявну функцію генерації рецептів (варіант А). AI, як і раніше, працює на власному backend (FastAPI), ключ Gemini лишається в `backend/.env`.
+
+### Що нового
+
+- **Кількість порцій** (1–10, необов'язково): кожен рецепт повертає `servings`.
+- **Дієта**: `none`, `vegetarian`, `vegan`, `lactose_free`. Дієта передається в prompt, а сервер додатково перевіряє рецепт за списком заборонених слів.
+- **Немає результату**: для нехарчових продуктів backend повертає HTTP 200 і порожній список, Android показує окремий стан.
+- **Таймаути**: backend 45 с, Android 60 с; повільна відповідь більше не виглядає як «Немає з'єднання».
+- Схема бази Room не змінювалась.
+
+### Як запустити й перевірити
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest -q          # очікується 122 passed
+.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+Приклад запиту у Swagger (`http://127.0.0.1:8000/docs`):
+
+```json
+{"ingredients": ["макарони", "сир", "вершки", "часник"], "max_time_minutes": 30, "servings": 4, "diet": "lactose_free"}
+```
+
+Оцінка на 5 контрольних прикладах (потрібен запущений сервер із `AI_PROVIDER=gemini`):
+
+```powershell
+.\.venv\Scripts\python.exe scripts\evaluate_lab6.py
+.\.venv\Scripts\python.exe scripts\fill_evaluation.py
+```
+
+Після зміни `backend/.env` сервер потрібно перезапустити. Режим без мережі та ключа: `AI_PROVIDER=mock`.
+
+### Документація
+
+- `docs/evaluation.md` — вихідна версія, критерії, таблиця «до/після», регресія, обмеження.
+- `docs/lab6-plan.md` — план реалізації.
+- `docs/ai-component.md`, `docs/api-contract.md`, `docs/architecture.md` (розділ 13, схема потоку даних), `docs/decisions.md` (пп. 28–34), `docs/known-limitations.md` (розділ 13), `docs/testing.md` (розділ 8).
+
+### Безпека
+
+Ключ API та `google-services.json` не потрапляють у репозиторій; перед комітом виконується `git diff` для перевірки.

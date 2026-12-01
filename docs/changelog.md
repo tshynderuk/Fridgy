@@ -1,5 +1,34 @@
 # Fridgy — Changelog
 
+## Lab 6 — AI development, variant A (2026-12-01)
+
+### Added
+- Optional `servings` (1-10) and `diet` (none, vegetarian, vegan, lactose_free)
+  in POST /recipe; `servings` in every recipe of the response.
+- "No result": non-food or impossible input returns HTTP 200 and an empty list;
+  Android shows a separate NoResult state (not saved to history).
+- Rule-based diet check on the backend (`domain/diet.py`), HTTP 502 on violation.
+- Prompt: servings, diet rules, ignoring conflicting products, non-food rule.
+- Android: servings field, diet chips, "no result" card, explicit OkHttp timeouts.
+- `backend/scripts/evaluate_lab6.py` and `fill_evaluation.py`, `docs/evaluation.md`,
+  `docs/lab6-plan.md`, tests (57 new, 122 in total).
+
+### Changed
+- `AI_TIMEOUT_S` default 180 s -> 45 s; Android read timeout 10 s -> 60 s.
+- History summary text now includes servings and diet.
+
+### Fixed
+- Example 3 (lactose_free with "cheese, cream" typed by the user) returned 502;
+  the prompt now ignores conflicting products.
+
+### Not changed
+- Room schema (version 1, no migration), API address, run command,
+  JSON shape for requests without the new fields.
+
+### Documentation
+- Updated: README, requirements, ai-component, api-contract, architecture,
+  decisions (28-34), known-limitations (13), testing (8), evaluation.
+
 ## Lab 5 — Backend architecture, variant B (2026-11-17)
 
 ### Added

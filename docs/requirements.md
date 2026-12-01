@@ -89,11 +89,12 @@ Each recipe contains:
 
 Status: IMPLEMENTED
 
-The application must support four UI states:
+The application must support five UI states:
 
 - Idle.
 - Loading.
 - Success.
+- NoResult (Lab 6).
 - Error.
 
 State management uses StateFlow
@@ -197,7 +198,7 @@ Requirements:
 
 ### FR-14: Number of Servings (Lab 6)
 
-Status: PLANNED
+Status: IMPLEMENTED
 
 The user may specify for how many people to cook.
 
@@ -215,7 +216,7 @@ Risk covered: recipes do not match the real number of people
 
 ### FR-15: Dietary Restriction (Lab 6)
 
-Status: PLANNED
+Status: IMPLEMENTED
 
 The user may choose a dietary restriction.
 
@@ -237,7 +238,7 @@ It catches known words only (see known limitations).
 
 ### FR-16: No Suitable Result (Lab 6)
 
-Status: PLANNED
+Status: IMPLEMENTED
 
 The application must distinguish "no suitable result"
 from an error.
@@ -259,7 +260,7 @@ from non-food items (baseline example 5).
 
 ### FR-17: Data Sent to the AI Service (Lab 6)
 
-Status: PLANNED
+Status: IMPLEMENTED
 
 Only the data required for the task is sent to Gemini:
 - the list of ingredients;
@@ -361,10 +362,10 @@ or the whole history from the application.
 | Local recipe history (Room) | Implemented |
 | History list and details | Implemented |
 | History deletion with confirmation | Implemented |
-| Number of servings (Lab 6) | Planned |
-| Dietary restriction (Lab 6) | Planned |
-| "No suitable result" state (Lab 6) | Planned |
-| Consistent timeouts backend < client (Lab 6) | Planned |
+| Number of servings (Lab 6) | Implemented |
+| Dietary restriction (Lab 6) | Implemented |
+| "No suitable result" state (Lab 6) | Implemented |
+| Consistent timeouts backend < client (Lab 6) | Implemented |
 | Offline requests with "pending" status | Not implemented |
 | Favorite recipes | Not implemented |
 | Camera recognition | Not implemented |
@@ -415,6 +416,6 @@ Planned improvements:
 - Offline requests with "pending" status (advanced level of Lab 4).
 - Improved cooking time accuracy.
 - Favorite recipes.
-- Dietary preferences.
+- More dietary restrictions and an independent allergen check.
 - More advanced recipe presentation.
 - Undo for deletion and filtering history by date.

@@ -409,3 +409,60 @@ Tests use MockProvider, a fake Gemini client and dependency_overrides.
 They do not call the network and do not use real API keys.
 The baseline tests written before the refactoring (commit 4a59838)
 were replaced by tests of the new structure that check the same HTTP codes.
+
+## 28. AI Stays on the Own Backend (Lab 6)
+
+Decision:
+Розвиток AI-функції (варіант А) виконано на власному FastAPI backend, Firebase AI Logic не використовується.
+
+Reason:
+Ключ лишається на сервері; повторно використовується архітектура ЛР5 (`RecipeProvider`, `RecipeService`); нову логіку перевіряють автотести без мережі та ключа; немає налаштування Firebase App Check.
+
+## 29. "No Result" Is HTTP 200 with an Empty List (Lab 6)
+
+Decision:
+Коли продукти не є їжею або рецепта немає, backend повертає 200 і `[]`.
+
+Reason:
+Запит правильний, тому це не помилка. Код 422 уже використовує FastAPI для помилок валідації, і Android не зміг би їх розрізнити. Android показує окремий стан NoResult і не зберігає його в історію.
+
+## 30. Rule-Based Diet Check as a Safety Net (Lab 6)
+
+Decision:
+Окрім інструкції в prompt, сервер перевіряє назву й інгредієнти кожного рецепта за списком заборонених слів (`domain/diet.py`). Порушення дає HTTP 502.
+Слова зіставляються з початком слова, з винятками для рослинних аналогів («кокосове молоко»).
+
+Reason:
+AI може проігнорувати інструкцію. Зіставлення за підрядком давало б хибні спрацювання («риб» у «гриби»). Перевірка не є гарантією: невідомі слова вона не помітить.
+
+## 31. Prompt Ignores Products That Conflict With the Diet (Lab 6)
+
+Decision:
+Якщо користувач ввів продукт, що суперечить дієті, prompt вимагає мовчки його ігнорувати.
+
+Reason:
+Оцінка виявила, що для «сир, вершки» + `lactose_free` AI використовував ці продукти, а сервер правильно повертав 502. Це був правильний захист, але поганий результат для користувача. Виправлення в prompt залишає перевірку як страховку.
+
+## 32. Consistent Timeouts: Backend 45 s < Android 60 s (Lab 6)
+
+Decision:
+`AI_TIMEOUT_S` за замовчуванням 45 с; Android явно задає connect 10 с, read/write 60 с.
+
+Reason:
+До ЛР6 клієнт використовував стандартні 10 с OkHttp, а backend чекав до 180 с, тому повільна відповідь AI показувалась як «Немає з'єднання». Тепер першим завершується backend, і користувач бачить правильну причину та кнопку «Спробувати ще раз».
+
+## 33. No Room Schema Change (Lab 6)
+
+Decision:
+Схема бази лишається версії 1. Порції й дієта додаються в існуючий текст `inputSummary`; нове поле `servings` у JSON результату необов'язкове.
+
+Reason:
+Не потрібна міграція, старі записи історії відкриваються.
+
+## 34. Keep the Old JSON Shape (Lab 6)
+
+Decision:
+Відповідь використовує `response_model_exclude_none=True`, тому якщо `servings` не задано, поле не потрапляє в JSON. Запит без нових полів працює як у ЛР5.
+
+Reason:
+Зворотна сумісність і регресійні тести ЛР5 без змін.

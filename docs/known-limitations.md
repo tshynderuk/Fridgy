@@ -60,7 +60,7 @@ POST /recipe returns a list of exactly three RecipeResponse objects.
 There is no confirmed support for:
 - Nutritional information.
 - Calorie calculation.
-- Dietary classification.
+- Dietary classification of products by meaning (only a word-based check for the chosen restriction, see section 13).
 - Allergen detection.
 - Recipe images.
 - Ingredient substitution recommendations.
@@ -170,7 +170,7 @@ Potential improvements:
 
 - Improve cooking time accuracy.
 - Add recipe favorites.
-- Introduce dietary preferences.
+- Add more dietary restrictions and an independent allergen check.
 - Improve recipe presentation.
 - Add automated tests (including: backend error -> 0 records in the database).
 - Add undo for deletion and filtering history by date.
@@ -178,3 +178,27 @@ Potential improvements:
 - Add a fallback provider for controlled answers when Gemini fails.
 - Replace substring matching of SDK errors with typed exceptions if the SDK allows it.
 - Add a health check of the external dependency.
+
+## 13. Limitations of the AI Development (Lab 6)
+
+- The diet check is a list of known word beginnings (meat, fish, dairy, eggs, honey).
+  Unknown, rare or misspelled product names are not detected. It is a safety net,
+  not a guarantee, and not medical advice (allergies, intolerances).
+- The evaluation script uses the same rule as the server, so it is not an
+  independent check of the diet.
+- Supported diets: none, vegetarian, vegan, lactose_free. Servings: 1-10.
+- Products that conflict with the chosen diet are silently ignored by the AI.
+  The user is not told which products were ignored.
+- "No result" depends on the AI following the instruction. It worked on the
+  control example (plasticine, nail, soap), but there is no guarantee for other
+  non-food input.
+- A diet violation or a servings mismatch ends in HTTP 502 and a general error
+  message; the user cannot see the reason.
+- The evaluation used 5 examples and one run. Gemini is non-deterministic.
+  The baseline used model gemini-3.6-flash; the evaluation after changes used
+  gemini-3.5-flash-lite because the first model returned 503 (overload).
+- Servings and diet are stored in the history only as text in the summary
+  (no separate database fields), so they cannot be filtered.
+- A "no result" response is not saved to the history.
+- Gemini overload (503) and quota (429) are not controlled by the code.
+  The user gets a message and the "Try again" button; no automatic retry.
