@@ -246,8 +246,10 @@ Requirements:
 - If the ingredients are not food, or no recipe can satisfy
   the time limit and the restriction, the AI is instructed
   to return an empty list of recipes.
-- The backend then returns HTTP 422 with the code `no_result`
-  and a user-friendly message. This is not a server error.
+- The backend then returns HTTP 200 with an empty list `[]`.
+  This is not an error: the request was understood, there is just
+  nothing suitable to cook. (HTTP 422 is not used, because FastAPI
+  already uses 422 for input validation errors.)
 - Android shows a separate "no result" state with a hint
   to change the ingredients, and does not show a retry loop.
 - A "no result" response is never saved to the local history.
@@ -327,7 +329,9 @@ or the whole history from the application.
 ### NFR-07: Waiting Time Limits (Lab 6)
 
 - The backend limits the AI call to 45 seconds.
-- The Android client waits up to 60 seconds.
+- The Android client explicitly waits up to 60 seconds
+  (before Lab 6 the client used the default OkHttp timeout of 10 seconds,
+  which is shorter than a typical Gemini response).
 - The backend timeout must be shorter than the client timeout,
   so the user sees the real reason ("AI is slow") instead of
   a misleading "no connection" message.
@@ -397,8 +401,8 @@ described in `docs/evaluation.md`):
     equals the requested number.
 18. In 3 of 3 examples with a dietary restriction no recipe
     contains a forbidden ingredient (rule-based check).
-19. For the non-food example the backend returns `no_result`
-    (HTTP 422), Android shows the "no result" state,
+19. For the non-food example the backend returns an empty list
+    (HTTP 200, `[]`), Android shows the "no result" state,
     the application does not crash and nothing is saved to history.
 20. Every response arrives within 60 seconds.
 21. A request without servings and restriction behaves as before Lab 6,
