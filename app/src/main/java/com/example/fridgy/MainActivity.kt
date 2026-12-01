@@ -525,17 +525,22 @@ fun FridgyStartScreen(
                                 lineHeight = 20.sp
                             )
 
-                            Button(
-                                onClick = {
-                                    generateRecipe()
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = DarkGreen
-                                ),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
+                            // Для помилок введення кнопка повтору не потрібна:
+                            // користувач має спершу виправити дані.
+                            if (state.retryable) {
 
-                                Text("Спробувати ще раз")
+                                Button(
+                                    onClick = {
+                                        generateRecipe()
+                                    },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = DarkGreen
+                                    ),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+
+                                    Text("Спробувати ще раз")
+                                }
                             }
                         }
                     }

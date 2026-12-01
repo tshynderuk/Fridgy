@@ -1,0 +1,7 @@
+# Скопіюйте цей файл у local.properties (він не потрапляє в Git).
+# Android Studio сам додає рядок sdk.dir у local.properties — його чіпати не потрібно.
+
+# Адреса backend для застосунку.
+# Android Emulator: http://10.0.2.2:8000/   (значення за замовчуванням)
+# Телефон через USB + "adb reverse tcp:8000 tcp:8000": http://127.0.0.1:8000/
+fridgy.baseUrl=http://10.0.2.2:8000/

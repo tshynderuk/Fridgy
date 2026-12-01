@@ -26,13 +26,7 @@ class HistoryRepository(
         servings: Int? = null,
         diet: Diet = Diet.NONE
     ) {
-        // Порції та дієта додаються до короткого тексту, схема бази не змінюється
-        val extras = listOfNotNull(
-            servings?.let { "$it порц." },
-            diet.takeIf { it != Diet.NONE }?.label?.lowercase()
-        )
-        val summary = ingredients.joinToString(", ").take(150) +
-            if (extras.isEmpty()) "" else " (" + extras.joinToString(", ") + ")"
+        val summary = buildInputSummary(ingredients, servings, diet)
 
         val entry = HistoryEntity(
             createdAt = System.currentTimeMillis(),

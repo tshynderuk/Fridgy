@@ -1,6 +1,7 @@
 
 package com.example.fridgy.network
 
+import com.example.fridgy.BuildConfig
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -8,7 +9,9 @@ import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
 
-    private const val BASE_URL = "http://10.0.2.2:8000/"
+    // Адреса задається в local.properties (fridgy.baseUrl), див. app/build.gradle.kts.
+    // За замовчуванням http://10.0.2.2:8000/ — комп'ютер із Android Emulator.
+    private val BASE_URL: String = BuildConfig.BASE_URL
 
     // Час очікування. Backend обриває AI-запит через 45 с, тому клієнт
     // чекає довше (60 с) і встигає показати справжню причину помилки.
