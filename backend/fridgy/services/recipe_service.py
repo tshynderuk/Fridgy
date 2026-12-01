@@ -87,12 +87,16 @@ class RecipeService:
                     f"Рецепт порушує дієту {query.diet}: {', '.join(violations)}."
                 )
 
+            # Порції повертаємо лише тоді, коли їх просив користувач.
+            # Інакше модель сама вказує число, і відповідь відрізняється
+            # від попереднього контракту (запит без servings -> без servings).
             cleaned.append(
                 replace(
                     recipe,
                     name=name,
                     ingredients=ingredients,
                     instructions=instructions,
+                    servings=recipe.servings if query.servings is not None else None,
                 )
             )
 
