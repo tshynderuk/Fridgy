@@ -195,6 +195,80 @@ Requirements:
 - Both actions require confirmation.
 - A deleted record does not return after restart.
 
+### FR-14: Number of Servings (Lab 6)
+
+Status: PLANNED
+
+The user may specify for how many people to cook.
+
+Requirements:
+- The field is optional. Allowed values: integers from 1 to 10.
+- If the field is omitted, the behaviour is the same as before Lab 6.
+- The number of servings is passed to the AI.
+- Each returned recipe contains the field `servings`;
+  the value must equal the requested number.
+- Invalid values (0, negative, above 10, not an integer)
+  must be rejected with a clear validation error.
+
+Risk covered: recipes do not match the real number of people
+(wrong quantities of ingredients).
+
+### FR-15: Dietary Restriction (Lab 6)
+
+Status: PLANNED
+
+The user may choose a dietary restriction.
+
+Requirements:
+- Allowed values: `none` (default), `vegetarian`, `vegan`, `lactose_free`.
+- Any other value must be rejected with a clear validation error.
+- The restriction is passed to the AI as an instruction.
+- The backend additionally checks every ingredient of every
+  recipe against a list of forbidden words for the chosen restriction
+  (for example meat and fish for `vegetarian`, dairy for `lactose_free`).
+- A recipe that violates the restriction is not shown to the user:
+  the response is treated as an invalid AI response (HTTP 502).
+
+Risk covered: the AI ignores the restriction
+(health and trust risk).
+
+Note: the rule-based check is a safety net, not a guarantee.
+It catches known words only (see known limitations).
+
+### FR-16: No Suitable Result (Lab 6)
+
+Status: PLANNED
+
+The application must distinguish "no suitable result"
+from an error.
+
+Requirements:
+- If the ingredients are not food, or no recipe can satisfy
+  the time limit and the restriction, the AI is instructed
+  to return an empty list of recipes.
+- The backend then returns HTTP 422 with the code `no_result`
+  and a user-friendly message. This is not a server error.
+- Android shows a separate "no result" state with a hint
+  to change the ingredients, and does not show a retry loop.
+- A "no result" response is never saved to the local history.
+
+Risk covered: the AI invents unsafe or absurd "recipes"
+from non-food items (baseline example 5).
+
+### FR-17: Data Sent to the AI Service (Lab 6)
+
+Status: PLANNED
+
+Only the data required for the task is sent to Gemini:
+- the list of ingredients;
+- the maximum cooking time;
+- the number of servings;
+- the dietary restriction.
+
+The following is never sent: names, notes, device identifiers,
+API keys, history records or any other personal data.
+The AI runs on the backend (FastAPI), so no key is stored on the device.
+
 ## 3. Non-Functional Requirements
 
 ### NFR-01: Performance
@@ -250,6 +324,22 @@ The history is stored only on the user's device.
 The user can delete a single record
 or the whole history from the application.
 
+### NFR-07: Waiting Time Limits (Lab 6)
+
+- The backend limits the AI call to 45 seconds.
+- The Android client waits up to 60 seconds.
+- The backend timeout must be shorter than the client timeout,
+  so the user sees the real reason ("AI is slow") instead of
+  a misleading "no connection" message.
+- A timeout ends in the "error" state with a retry button.
+
+### NFR-08: Controlled Handling of Configuration Errors (Lab 6)
+
+- A configuration problem (missing key, quota or access error)
+  ends in a controlled error message.
+- Such errors must not cause automatic endless retries.
+  The user decides whether to press "Retry".
+
 ## 4. Current Implementation Status
 
 | Feature | Status |
@@ -267,6 +357,10 @@ or the whole history from the application.
 | Local recipe history (Room) | Implemented |
 | History list and details | Implemented |
 | History deletion with confirmation | Implemented |
+| Number of servings (Lab 6) | Planned |
+| Dietary restriction (Lab 6) | Planned |
+| "No suitable result" state (Lab 6) | Planned |
+| Consistent timeouts backend < client (Lab 6) | Planned |
 | Offline requests with "pending" status | Not implemented |
 | Favorite recipes | Not implemented |
 | Camera recognition | Not implemented |
@@ -293,6 +387,22 @@ when the following conditions are satisfied:
 14. A deleted record does not return after restart.
 15. Existing functionality remains operational
     after future modifications.
+
+Lab 6 acceptance criteria (checked on the 5 control examples
+described in `docs/evaluation.md`):
+
+16. In 4 of 4 food examples the response contains exactly three
+    different recipes and the time does not exceed the limit.
+17. In 4 of 4 food examples the field `servings` of every recipe
+    equals the requested number.
+18. In 3 of 3 examples with a dietary restriction no recipe
+    contains a forbidden ingredient (rule-based check).
+19. For the non-food example the backend returns `no_result`
+    (HTTP 422), Android shows the "no result" state,
+    the application does not crash and nothing is saved to history.
+20. Every response arrives within 60 seconds.
+21. A request without servings and restriction behaves as before Lab 6,
+    and all previous automated tests remain green (regression).
 
 ## 6. Future Development
 
